@@ -1,5 +1,5 @@
 NVCC = nvcc
-NVCCFLAGS = -O3 -std=c++17 -Xcompiler -Wall
+NVCCFLAGS = -O3 -std=c++17 -gencode arch=compute_75,code=sm_75 -gencode arch=compute_75,code=compute_75 -Xcompiler -Wall
 INCLUDES = -I./src
 
 TARGET = batch_processor

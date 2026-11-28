@@ -83,6 +83,16 @@ bool write_pgm(const std::string& filepath, const std::vector<uint8_t>& data, in
     return file.good();
 }
 
+#define CUDA_CHECK(call) \
+    do { \
+        cudaError_t err = (call); \
+        if (err != cudaSuccess) { \
+            std::cerr << "CUDA Error at " << __FILE__ << ":" << __LINE__ \
+                      << " - " << cudaGetErrorString(err) << " (" << err << ")\n"; \
+            return false; \
+        } \
+    } while (0)
+
 bool process_batch_images(const std::string& input_dir,
                           const std::string& output_dir,
                           ExecutionMetrics* metrics) {
@@ -90,6 +100,14 @@ bool process_batch_images(const std::string& input_dir,
 
     metrics->total_images_processed = 0;
     metrics->total_gpu_time_ms = 0.0;
+
+    int device_count = 0;
+    cudaError_t dev_err = cudaGetDeviceCount(&device_count);
+    if (dev_err != cudaSuccess || device_count == 0) {
+        std::cerr << "[-] Error: No CUDA-capable device detected (" 
+                  << cudaGetErrorString(dev_err) << "). Aborting batch processing.\n";
+        return false;
+    }
 
     // Create output directory if it doesn't already exist
     if (!fs::exists(output_dir)) {
@@ -113,11 +131,11 @@ bool process_batch_images(const std::string& input_dir,
             // Allocate device memory for input and output
             uint8_t* in_data = nullptr;
             uint8_t* out_data = nullptr;
-            cudaMalloc(reinterpret_cast<void**>(&in_data), bytes);
-            cudaMalloc(reinterpret_cast<void**>(&out_data), bytes);
+            CUDA_CHECK(cudaMalloc(reinterpret_cast<void**>(&in_data), bytes));
+            CUDA_CHECK(cudaMalloc(reinterpret_cast<void**>(&out_data), bytes));
 
             // Copy input image buffer from host to device
-            cudaMemcpy(in_data, h_in.data(), bytes, cudaMemcpyHostToDevice);
+            CUDA_CHECK(cudaMemcpy(in_data, h_in.data(), bytes, cudaMemcpyHostToDevice));
 
             // Grid and block sizing: 16x16 threads per block = 256 threads (multiple of warp size 32)
             dim3 block_dim(16, 16);
@@ -129,13 +147,14 @@ bool process_batch_images(const std::string& input_dir,
             auto start_time = std::chrono::high_resolution_clock::now();
 
             box_blur_kernel<<<grid_dim, block_dim>>>(in_data, out_data, img_w, img_h);
-            cudaDeviceSynchronize(); // Synchronize before taking end timestamp
+            CUDA_CHECK(cudaGetLastError());
+            CUDA_CHECK(cudaDeviceSynchronize()); // Synchronize before taking end timestamp
 
             auto end_time = std::chrono::high_resolution_clock::now();
             std::chrono::duration<double, std::milli> duration = end_time - start_time;
 
             // Copy filtered image back from GPU to host memory
-            cudaMemcpy(h_out.data(), out_data, bytes, cudaMemcpyDeviceToHost);
+            CUDA_CHECK(cudaMemcpy(h_out.data(), out_data, bytes, cudaMemcpyDeviceToHost));
 
             // Save the output PGM file
             write_pgm(output_path, h_out, img_w, img_h);
