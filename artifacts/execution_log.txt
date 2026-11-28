@@ -5,32 +5,32 @@ Input directory  : data/input
 Output directory : data/output
 
 [*] Starting batch processing...
-  [+] Processed image_06.pgm (512x512) in 0.579134 ms
-  [+] Processed image_11.pgm (512x512) in 0.050147 ms
-  [+] Processed image_14.pgm (512x512) in 0.046544 ms
-  [+] Processed image_12.pgm (512x512) in 0.043486 ms
-  [+] Processed image_05.pgm (512x512) in 0.046351 ms
-  [+] Processed image_18.pgm (512x512) in 0.046569 ms
-  [+] Processed image_01.pgm (512x512) in 0.0458 ms
-  [+] Processed image_19.pgm (512x512) in 0.045498 ms
-  [+] Processed image_09.pgm (512x512) in 0.046833 ms
-  [+] Processed image_20.pgm (512x512) in 0.046582 ms
-  [+] Processed image_13.pgm (512x512) in 0.04605 ms
-  [+] Processed image_10.pgm (512x512) in 0.046185 ms
-  [+] Processed image_15.pgm (512x512) in 0.046472 ms
-  [+] Processed image_16.pgm (512x512) in 0.04608 ms
-  [+] Processed image_07.pgm (512x512) in 0.063654 ms
-  [+] Processed image_17.pgm (512x512) in 0.045979 ms
-  [+] Processed image_03.pgm (512x512) in 0.045604 ms
-  [+] Processed image_02.pgm (512x512) in 0.046114 ms
-  [+] Processed image_04.pgm (512x512) in 0.046234 ms
-  [+] Processed image_08.pgm (512x512) in 0.063412 ms
+  [+] Processed image_04.pgm (512x512) in 0.679839 ms
+  [+] Processed image_13.pgm (512x512) in 0.050809 ms
+  [+] Processed image_14.pgm (512x512) in 0.046404 ms
+  [+] Processed image_19.pgm (512x512) in 0.046998 ms
+  [+] Processed image_12.pgm (512x512) in 0.048003 ms
+  [+] Processed image_18.pgm (512x512) in 0.047386 ms
+  [+] Processed image_07.pgm (512x512) in 0.047573 ms
+  [+] Processed image_17.pgm (512x512) in 0.046509 ms
+  [+] Processed image_02.pgm (512x512) in 0.053924 ms
+  [+] Processed image_05.pgm (512x512) in 0.047181 ms
+  [+] Processed image_09.pgm (512x512) in 0.046945 ms
+  [+] Processed image_06.pgm (512x512) in 0.046454 ms
+  [+] Processed image_08.pgm (512x512) in 0.046777 ms
+  [+] Processed image_10.pgm (512x512) in 0.046828 ms
+  [+] Processed image_01.pgm (512x512) in 0.046638 ms
+  [+] Processed image_20.pgm (512x512) in 0.047424 ms
+  [+] Processed image_11.pgm (512x512) in 0.047586 ms
+  [+] Processed image_16.pgm (512x512) in 0.047894 ms
+  [+] Processed image_15.pgm (512x512) in 0.046363 ms
+  [+] Processed image_03.pgm (512x512) in 0.046169 ms
 
 ========================================
           Performance Summary           
 ========================================
 Total images processed : 20
-Total GPU kernel time  : 1.49273 ms
-Average time per image : 0.0746364 ms
+Total GPU kernel time  : 1.5837 ms
+Average time per image : 0.0791852 ms
 ========================================
 [+] All images successfully processed and saved to data/output
