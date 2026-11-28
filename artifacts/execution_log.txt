@@ -1,6 +1,36 @@
-Starting batch GPU processing...
+========================================
+ GPU Batch Image Processor (CUDA 3x3 Blur)
+========================================
+Input directory  : data/input
+Output directory : data/output
 
---- Processing Summary ---
-Total Images Processed: 20
-Total GPU Execution Time: 1.15869 ms
-Avg Time per Image: 0.0579346 ms
+[*] Starting batch processing...
+  [+] Processed image_08.pgm (512x512) in 0.009774 ms
+  [+] Processed image_17.pgm (512x512) in 0.00137 ms
+  [+] Processed image_20.pgm (512x512) in 0.00145 ms
+  [+] Processed image_06.pgm (512x512) in 0.000996 ms
+  [+] Processed image_19.pgm (512x512) in 0.00051 ms
+  [+] Processed image_01.pgm (512x512) in 0.00048 ms
+  [+] Processed image_15.pgm (512x512) in 0.000403 ms
+  [+] Processed image_18.pgm (512x512) in 0.000469 ms
+  [+] Processed image_11.pgm (512x512) in 0.000455 ms
+  [+] Processed image_04.pgm (512x512) in 0.000375 ms
+  [+] Processed image_07.pgm (512x512) in 0.000372 ms
+  [+] Processed image_09.pgm (512x512) in 0.000482 ms
+  [+] Processed image_12.pgm (512x512) in 0.000507 ms
+  [+] Processed image_10.pgm (512x512) in 0.0003 ms
+  [+] Processed image_16.pgm (512x512) in 0.000311 ms
+  [+] Processed image_14.pgm (512x512) in 0.000917 ms
+  [+] Processed image_05.pgm (512x512) in 0.000857 ms
+  [+] Processed image_02.pgm (512x512) in 0.001141 ms
+  [+] Processed image_13.pgm (512x512) in 0.000651 ms
+  [+] Processed image_03.pgm (512x512) in 0.000469 ms
+
+========================================
+          Performance Summary           
+========================================
+Total images processed : 20
+Total GPU kernel time  : 0.022289 ms
+Average time per image : 0.00111445 ms
+========================================
+[+] All images successfully processed and saved to data/output

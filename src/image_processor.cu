@@ -146,6 +146,10 @@ bool process_batch_images(const std::string& input_dir,
 
             metrics->total_images_processed++;
             metrics->total_gpu_time_ms += duration.count();
+
+            std::cout << "  [+] Processed " << entry.path().filename().string()
+                      << " (" << img_w << "x" << img_h << ") in "
+                      << duration.count() << " ms\n";
         }
     }
 
