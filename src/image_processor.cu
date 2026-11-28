@@ -1,7 +1,6 @@
 #include "image_processor.h"
 
 #include <cuda_runtime.h>
-#include <npp.h>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -10,9 +9,32 @@
 
 namespace fs = std::filesystem;
 
+// Custom 2D Box Blur CUDA Kernel
+__global__ void BoxBlurKernel(const uint8_t* input, uint8_t* output, int width, int height) {
+  int x = blockIdx.x * blockDim.x + threadIdx.x;
+  int y = blockIdx.y * blockDim.y + threadIdx.y;
+
+  if (x >= width || y >= height) return;
+
+  // Preserve image border pixels
+  if (x == 0 || x == width - 1 || y == 0 || y == height - 1) {
+    output[y * width + x] = input[y * width + x];
+    return;
+  }
+
+  // Compute 3x3 pixel neighborhood average
+  int sum = 0;
+  for (int dy = -1; dy <= 1; ++dy) {
+    for (int dx = -1; dx <= 1; ++dx) {
+      sum += input[(y + dy) * width + (x + dx)];
+    }
+  }
+
+  output[y * width + x] = static_cast<uint8_t>(sum / 9);
+}
+
 namespace gpu_processor {
 
-// Simple C++ PGM (P5 binary) loader
 bool ReadPGM(const std::string& filepath, std::vector<uint8_t>& data, int& width, int& height) {
   std::ifstream file(filepath, std::ios::binary);
   if (!file.is_open()) return false;
@@ -31,7 +53,6 @@ bool ReadPGM(const std::string& filepath, std::vector<uint8_t>& data, int& width
   return file.good();
 }
 
-// Simple C++ PGM (P5 binary) writer
 bool WritePGM(const std::string& filepath, const std::vector<uint8_t>& data, int width, int height) {
   std::ofstream file(filepath, std::ios::binary);
   if (!file.is_open()) return false;
@@ -62,36 +83,39 @@ bool ProcessBatchImages(const std::string& input_dir,
       std::vector<uint8_t> h_src;
       if (!ReadPGM(input_path, h_src, width, height)) continue;
 
-      size_t image_size = width * height * sizeof(Npp8u);
+      size_t image_size = width * height * sizeof(uint8_t);
       std::vector<uint8_t> h_dst(width * height);
 
       // 1. Allocate GPU Memory
-      Npp8u* d_src = nullptr;
-      Npp8u* d_dst = nullptr;
+      uint8_t* d_src = nullptr;
+      uint8_t* d_dst = nullptr;
       cudaMalloc(reinterpret_cast<void**>(&d_src), image_size);
       cudaMalloc(reinterpret_cast<void**>(&d_dst), image_size);
 
       // 2. Host to Device Transfer
       cudaMemcpy(d_src, h_src.data(), image_size, cudaMemcpyHostToDevice);
 
-      NppiSize oSizeROI = {width, height};
-      NppiMaskSize eMaskSize = NPP_MASK_SIZE_5_5;
+      // 3. Grid & Block Configuration
+      dim3 blockSize(16, 16);
+      dim3 gridSize((width + blockSize.x - 1) / blockSize.x,
+                    (height + blockSize.y - 1) / blockSize.y);
 
-      // 3. Timed GPU NPP Kernel Execution
+      // 4. Timed Kernel Execution
       auto start = std::chrono::high_resolution_clock::now();
-      nppiFilterGauss_8u_C1R(d_src, width, d_dst, width, oSizeROI, eMaskSize);
-      cudaDeviceSynchronize();
-      auto end = std::chrono::high_resolution_clock::now();
 
+      BoxBlurKernel<<<gridSize, blockSize>>>(d_src, d_dst, width, height);
+      cudaDeviceSynchronize();
+
+      auto end = std::chrono::high_resolution_clock::now();
       std::chrono::duration<double, std::milli> duration = end - start;
 
-      // 4. Device to Host Transfer
+      // 5. Device to Host Transfer
       cudaMemcpy(h_dst.data(), d_dst, image_size, cudaMemcpyDeviceToHost);
 
-      // 5. Save Output
+      // 6. Write Output Image
       WritePGM(output_path, h_dst, width, height);
 
-      // 6. Free GPU allocations
+      // Cleanup
       cudaFree(d_src);
       cudaFree(d_dst);
 

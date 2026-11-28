@@ -1,0 +1,6 @@
+Starting batch GPU processing...
+
+--- Processing Summary ---
+Total Images Processed: 20
+Total GPU Execution Time: 1.15869 ms
+Avg Time per Image: 0.0579346 ms
