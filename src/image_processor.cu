@@ -4,12 +4,42 @@
 #include <npp.h>
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
-#include <opencv2/opencv.hpp>
+#include <vector>
 
 namespace fs = std::filesystem;
 
 namespace gpu_processor {
+
+// Simple C++ PGM (P5 binary) loader
+bool ReadPGM(const std::string& filepath, std::vector<uint8_t>& data, int& width, int& height) {
+  std::ifstream file(filepath, std::ios::binary);
+  if (!file.is_open()) return false;
+
+  std::string magic;
+  file >> magic;
+  if (magic != "P5") return false;
+
+  file >> width >> height;
+  int max_val;
+  file >> max_val;
+  file.ignore(256, '\n');
+
+  data.resize(width * height);
+  file.read(reinterpret_cast<char*>(data.data()), data.size());
+  return file.good();
+}
+
+// Simple C++ PGM (P5 binary) writer
+bool WritePGM(const std::string& filepath, const std::vector<uint8_t>& data, int width, int height) {
+  std::ofstream file(filepath, std::ios::binary);
+  if (!file.is_open()) return false;
+
+  file << "P5\n" << width << " " << height << "\n255\n";
+  file.write(reinterpret_cast<const char*>(data.data()), data.size());
+  return file.good();
+}
 
 bool ProcessBatchImages(const std::string& input_dir,
                         const std::string& output_dir,
@@ -24,48 +54,44 @@ bool ProcessBatchImages(const std::string& input_dir,
   }
 
   for (const auto& entry : fs::directory_iterator(input_dir)) {
-    if (entry.path().extension() == ".jpg" || entry.path().extension() == ".png") {
+    if (entry.path().extension() == ".pgm") {
       std::string input_path = entry.path().string();
       std::string output_path = output_dir + "/" + entry.path().filename().string();
 
-      // Read input image using OpenCV
-      cv::Mat input_img = cv::imread(input_path, cv::IMREAD_GRAYSCALE);
-      if (input_img.empty()) continue;
+      int width = 0, height = 0;
+      std::vector<uint8_t> h_src;
+      if (!ReadPGM(input_path, h_src, width, height)) continue;
 
-      int width = input_img.cols;
-      int height = input_img.rows;
       size_t image_size = width * height * sizeof(Npp8u);
+      std::vector<uint8_t> h_dst(width * height);
 
-      // Allocate GPU memory
+      // 1. Allocate GPU Memory
       Npp8u* d_src = nullptr;
       Npp8u* d_dst = nullptr;
       cudaMalloc(reinterpret_cast<void**>(&d_src), image_size);
       cudaMalloc(reinterpret_cast<void**>(&d_dst), image_size);
 
-      // Host to Device transfer
-      cudaMemcpy(d_src, input_img.data, image_size, cudaMemcpyHostToDevice);
+      // 2. Host to Device Transfer
+      cudaMemcpy(d_src, h_src.data(), image_size, cudaMemcpyHostToDevice);
 
       NppiSize oSizeROI = {width, height};
       NppiMaskSize eMaskSize = NPP_MASK_SIZE_5_5;
 
-      // Record GPU execution time
+      // 3. Timed GPU NPP Kernel Execution
       auto start = std::chrono::high_resolution_clock::now();
-
-      // Perform NPP Gaussian Filter on GPU
       nppiFilterGauss_8u_C1R(d_src, width, d_dst, width, oSizeROI, eMaskSize);
       cudaDeviceSynchronize();
-
       auto end = std::chrono::high_resolution_clock::now();
+
       std::chrono::duration<double, std::milli> duration = end - start;
 
-      // Device to Host transfer
-      cv::Mat output_img(height, width, CV_8UC1);
-      cudaMemcpy(output_img.data, d_dst, image_size, cudaMemcpyDeviceToHost);
+      // 4. Device to Host Transfer
+      cudaMemcpy(h_dst.data(), d_dst, image_size, cudaMemcpyDeviceToHost);
 
-      // Save output image
-      cv::imwrite(output_path, output_img);
+      // 5. Save Output
+      WritePGM(output_path, h_dst, width, height);
 
-      // Cleanup GPU memory
+      // 6. Free GPU allocations
       cudaFree(d_src);
       cudaFree(d_dst);
 
