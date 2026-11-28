@@ -120,33 +120,33 @@ Input directory  : data/input
 Output directory : data/output
 
 [*] Starting batch processing...
-  [+] Processed image_08.pgm (512x512) in 0.009774 ms
-  [+] Processed image_17.pgm (512x512) in 0.00137 ms
-  [+] Processed image_20.pgm (512x512) in 0.00145 ms
-  [+] Processed image_06.pgm (512x512) in 0.000996 ms
-  [+] Processed image_19.pgm (512x512) in 0.00051 ms
-  [+] Processed image_01.pgm (512x512) in 0.00048 ms
-  [+] Processed image_15.pgm (512x512) in 0.000403 ms
-  [+] Processed image_18.pgm (512x512) in 0.000469 ms
-  [+] Processed image_11.pgm (512x512) in 0.000455 ms
-  [+] Processed image_04.pgm (512x512) in 0.000375 ms
-  [+] Processed image_07.pgm (512x512) in 0.000372 ms
-  [+] Processed image_09.pgm (512x512) in 0.000482 ms
-  [+] Processed image_12.pgm (512x512) in 0.000507 ms
-  [+] Processed image_10.pgm (512x512) in 0.0003 ms
-  [+] Processed image_16.pgm (512x512) in 0.000311 ms
-  [+] Processed image_14.pgm (512x512) in 0.000917 ms
-  [+] Processed image_05.pgm (512x512) in 0.000857 ms
-  [+] Processed image_02.pgm (512x512) in 0.001141 ms
-  [+] Processed image_13.pgm (512x512) in 0.000651 ms
-  [+] Processed image_03.pgm (512x512) in 0.000469 ms
+  [+] Processed image_06.pgm (512x512) in 0.579134 ms
+  [+] Processed image_11.pgm (512x512) in 0.050147 ms
+  [+] Processed image_14.pgm (512x512) in 0.046544 ms
+  [+] Processed image_12.pgm (512x512) in 0.043486 ms
+  [+] Processed image_05.pgm (512x512) in 0.046351 ms
+  [+] Processed image_18.pgm (512x512) in 0.046569 ms
+  [+] Processed image_01.pgm (512x512) in 0.0458 ms
+  [+] Processed image_19.pgm (512x512) in 0.045498 ms
+  [+] Processed image_09.pgm (512x512) in 0.046833 ms
+  [+] Processed image_20.pgm (512x512) in 0.046582 ms
+  [+] Processed image_13.pgm (512x512) in 0.04605 ms
+  [+] Processed image_10.pgm (512x512) in 0.046185 ms
+  [+] Processed image_15.pgm (512x512) in 0.046472 ms
+  [+] Processed image_16.pgm (512x512) in 0.04608 ms
+  [+] Processed image_07.pgm (512x512) in 0.063654 ms
+  [+] Processed image_17.pgm (512x512) in 0.045979 ms
+  [+] Processed image_03.pgm (512x512) in 0.045604 ms
+  [+] Processed image_02.pgm (512x512) in 0.046114 ms
+  [+] Processed image_04.pgm (512x512) in 0.046234 ms
+  [+] Processed image_08.pgm (512x512) in 0.063412 ms
 
 ========================================
           Performance Summary           
 ========================================
 Total images processed : 20
-Total GPU kernel time  : 0.022289 ms
-Average time per image : 0.00111445 ms
+Total GPU kernel time  : 1.49273 ms
+Average time per image : 0.0746364 ms
 ========================================
 [+] All images successfully processed and saved to data/output
 ```
@@ -157,8 +157,8 @@ All output `.pgm` images are preserved in the [`data/output/`](data/output/) dir
 
 ## 7. Lessons Learned & Observations
 
-1. **Host-to-Device Memory Overhead:** 
-   For individual small-to-medium images ($512 \times 512$), CUDA kernel execution time is extremely fast ($\approx 0.001$ ms). In production batch processing, memory allocations (`cudaMalloc`/`cudaFree`) and host-to-device PCIe transfers (`cudaMemcpy`) dominate overall wall-clock runtime. Pre-allocating a persistent device buffer or utilizing CUDA streams / pinned host memory (`cudaHostAlloc`) can further reduce overhead.
+1. **Host-to-Device Memory Overhead & GPU Warmup:** 
+   For individual 512×512 images on an NVIDIA Tesla T4, the custom box blur kernel executes in steady state in approximately **0.046 ms** (the first image incurs driver context initialization / warmup at ~0.58 ms). In batch processing pipelines, host-to-device and device-to-host PCIe memory transfers (`cudaMemcpy`) dominate overall wall-clock runtime compared to kernel compute. Pre-allocating persistent device buffers or using asynchronous CUDA streams with pinned memory (`cudaHostAlloc`) can further optimize throughput.
 2. **Occupancy & Thread Block Tuning:** 
    A 2D block configuration of $16 \times 16$ threads (256 threads) maps naturally to image grids, avoiding warp divergence along row boundaries and ensuring coalesced global memory access across threads in a warp.
 3. **Graceful Resource Deallocation:** 
